@@ -1,7 +1,5 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:prueba_coloma_kevin/database_helper.dart';
 import 'package:prueba_coloma_kevin/generators/excel_generator.dart';

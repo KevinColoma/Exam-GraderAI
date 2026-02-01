@@ -1,126 +1,78 @@
-// Importación para manejar datos binarios (bytes) del PDF generado
 import 'dart:typed_data';
-
-// Importación de constantes y formatos del PDF
 import 'package:pdf/pdf.dart';
-
-// Importación de widgets para construir el contenido del PDF
 import 'package:pdf/widgets.dart' as pw;
-
-// Modelos de datos de la aplicación
 import 'package:prueba_coloma_kevin/models/question_model.dart';
 import 'package:prueba_coloma_kevin/models/test_model.dart';
 
-/// Clase encargada de generar archivos PDF para las pruebas
 class PdfGenerator {
-
-  /// Genera un archivo PDF a partir de una prueba y su lista de preguntas
-  /// Retorna el documento en formato Uint8List para su descarga o visualización
-  static Future<Uint8List> generateTestPdf(
-      Test test,
-      List<Question> questions) async {
-
-    // Creación del documento PDF
+  static Future<Uint8List> generateTestPdf(Test test, List<Question> questions) async {
     final pdf = pw.Document();
 
-    // ------------------ PÁGINA 1: Examen ------------------
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        build: (pw.Context context) {
-          return [
-            _buildHeader(test),          // Encabezado del examen
-            pw.SizedBox(height: 20),
-            _buildQuestions(questions),  // Listado de preguntas
-          ];
-        },
+        header: (context) => _buildHeader(test),
+        build: (context) => [_buildQuestions(questions)],
       ),
     );
 
-    // ------------------ PÁGINA 2: Hoja de Respuestas ------------------
-    // Página separada optimizada para el escaneo por IA
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
-        build: (pw.Context context) {
-          return _buildAnswerSheet(test, questions);
-        },
+        build: (context) => _buildAnswerSheet(test, questions),
       ),
     );
 
-    // Retorna el documento PDF generado en bytes
     return pdf.save();
   }
 
-  /// Construye el encabezado del examen
-  /// Incluye título, descripción y espacio para el nombre del estudiante
   static pw.Widget _buildHeader(Test test) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Text(
-          test.title,
-          style: pw.TextStyle(
-            fontSize: 24,
-            fontWeight: pw.FontWeight.bold,
-          ),
-        ),
-        pw.SizedBox(height: 10),
-        pw.Text(
-          test.description ?? '',
-          style: pw.TextStyle(
-            fontSize: 16,
-            fontStyle: pw.FontStyle.italic,
-          ),
-        ),
-        pw.Divider(height: 20),
-        pw.Text(
-          'Nombre del estudiante: __________________________________________',
-        ),
+        pw.Text(test.title, style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 8),
+        pw.Text(test.description ?? '', style: pw.TextStyle(fontSize: 14, fontStyle: pw.FontStyle.italic)),
+        pw.SizedBox(height: 12),
+        pw.Text('Nombre del estudiante: __________________________________________'),
+        pw.SizedBox(height: 5),
+        pw.Divider(),
         pw.SizedBox(height: 10),
       ],
     );
   }
 
-  /// Construye el listado de preguntas del examen
-  /// Muestra el texto de la pregunta y sus opciones si es de selección múltiple
   static pw.Widget _buildQuestions(List<Question> questions) {
     return pw.ListView.builder(
       itemCount: questions.length,
       itemBuilder: (context, index) {
         final question = questions[index];
-
         return pw.Container(
-          margin: const pw.EdgeInsets.only(bottom: 15),
+          margin: pw.EdgeInsets.only(bottom: 20),
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // Texto principal de la pregunta
-              pw.Text(
-                '${index + 1}. ${question.questionText}',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('${index + 1}. ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
+                  pw.Expanded(child: pw.Text(question.questionText, style: pw.TextStyle(fontSize: 12))),
+                ],
               ),
-              pw.SizedBox(height: 8),
-
-              // Opciones solo si la pregunta es de selección múltiple
-              if (question.questionType == QuestionType.multiple)
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: question.options.map((opt) {
-                    return pw.Container(
-                      padding: const pw.EdgeInsets.only(
-                        left: 15,
-                        top: 4,
-                        bottom: 4,
-                      ),
-                      child: pw.Text(
-                        '${opt.optionLabel}) ${opt.optionText}',
-                      ),
-                    );
-                  }).toList(),
-                ),
-
               pw.SizedBox(height: 10),
+              if (question.questionType == QuestionType.multiple)
+                pw.Padding(
+                  padding: pw.EdgeInsets.only(left: 15),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: question.options.map((opt) {
+                      return pw.Padding(
+                        padding: pw.EdgeInsets.symmetric(vertical: 2),
+                        child: pw.Text('${opt.optionLabel}) ${opt.optionText}', style: pw.TextStyle(fontSize: 11)),
+                      );
+                    }).toList(),
+                  ),
+                ),
             ],
           ),
         );
@@ -128,59 +80,55 @@ class PdfGenerator {
     );
   }
 
-  /// Construye la hoja de respuestas
-  /// Diseñada para facilitar el reconocimiento automático por IA
-  static pw.Widget _buildAnswerSheet(
-      Test test,
-      List<Question> questions) {
+  static pw.Widget _buildAnswerSheet(Test test, List<Question> questions) {
+    const double circleDiameter = 10;
 
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        // Título de la hoja de respuestas
-        pw.Header(
-          level: 0,
-          child: pw.Text('Hoja de Respuestas - ${test.title}'),
-        ),
-
+        pw.Header(level: 0, text: 'Hoja de Respuestas - ${test.title}'),
+        pw.Text('Nombre: _________________________________________   Fecha: ______________'),
+        pw.SizedBox(height: 15),
         pw.Text(
-          'Nombre del estudiante: __________________________________________',
+          'Instrucciones: Rellene completamente el círculo que corresponde a la respuesta correcta.',
+          style: pw.TextStyle(fontSize: 10, fontStyle: pw.FontStyle.italic)
         ),
-        pw.SizedBox(height: 20),
-
-        // Cuadrícula de respuestas
-        pw.GridView(
-          crossAxisCount: 5,      // Número de columnas
-          childAspectRatio: 2.5,  // Proporción de cada celda
-          children: List.generate(questions.length, (index) {
-            return pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
+        pw.SizedBox(height: 15),
+        pw.ListView.separated(
+          itemCount: questions.length,
+          separatorBuilder: (context, index) => pw.Divider(height: 15),
+          itemBuilder: (context, index) {
+            final question = questions[index];
+            return pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
-                pw.Text(
-                  '${index + 1}.',
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                pw.SizedBox(
+                  width: 30,
+                  child: pw.Text('${index + 1}.', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
                 ),
-                pw.Container(
-                  height: 20,
-                  width: 50,
-                  decoration: pw.BoxDecoration(
-                    border: pw.Border.all(
-                      color: PdfColors.black,
-                      width: 1,
-                    ),
-                  ),
-                ),
+                ...question.options.map((opt) {
+                  return pw.Row(
+                    children: [
+                      pw.Container(
+                        width: circleDiameter,
+                        height: circleDiameter,
+                        margin: pw.EdgeInsets.symmetric(horizontal: 8),
+                        decoration: pw.BoxDecoration(
+                          shape: pw.BoxShape.circle,
+                          border: pw.Border.all(color: PdfColors.black, width: 1),
+                        ),
+                      ),
+                      pw.Text(opt.optionLabel, style: pw.TextStyle(fontSize: 12)),
+                      pw.SizedBox(width: 15),
+                    ],
+                  );
+                }).toList(),
               ],
             );
-          }),
+          },
         ),
-
-        pw.SizedBox(height: 40),
-
-        // Pie de página
-        pw.Footer(
-          title: pw.Text('Fin de la prueba'),
-        ),
+        pw.Spacer(),
+        pw.Footer(title: pw.Text('Fin de la prueba')),
       ],
     );
   }

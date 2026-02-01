@@ -1,20 +1,11 @@
-// Importa los widgets principales de Flutter
 import 'package:flutter/material.dart';
-
-// Importa el helper de la base de datos
 import 'package:prueba_coloma_kevin/database_helper.dart';
-
-// Importa los modelos necesarios
 import 'package:prueba_coloma_kevin/models/student_model.dart';
 import 'package:prueba_coloma_kevin/models/subject_model.dart';
 import 'package:prueba_coloma_kevin/models/test_model.dart';
-
-// Importa la pantalla de detalle de una prueba
 import 'package:prueba_coloma_kevin/screens/test_details_screen.dart';
 
-// Pantalla que muestra el detalle de una materia
 class SubjectDetailsScreen extends StatefulWidget {
-  // Materia seleccionada
   final Subject subject;
 
   const SubjectDetailsScreen({super.key, required this.subject});
@@ -23,48 +14,28 @@ class SubjectDetailsScreen extends StatefulWidget {
   State<SubjectDetailsScreen> createState() => _SubjectDetailsScreenState();
 }
 
-// Estado de la pantalla de detalle de la materia
-class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
-    with SingleTickerProviderStateMixin {
-
-  // Controlador para manejar las pestañas
+class _SubjectDetailsScreenState extends State<SubjectDetailsScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-
-  // Lista futura de estudiantes inscritos
   late Future<List<Student>> _enrolledStudents;
-
-  // Lista futura de pruebas de la materia
   late Future<List<Test>> _tests;
 
   @override
   void initState() {
     super.initState();
-
-    // Inicializa el controlador de pestañas (2 pestañas)
     _tabController = TabController(length: 2, vsync: this);
-
-    // Escucha cambios de pestaña para actualizar el botón flotante
-    _tabController.addListener(() {
-      setState(() {});
-    });
-
-    // Carga inicial de datos
+    _tabController.addListener(() => setState(() {}));
     _refreshAllData();
   }
 
-  // Recarga estudiantes y pruebas desde la base de datos
   void _refreshAllData() {
     setState(() {
-      _enrolledStudents = DatabaseHelper.instance
-          .getStudentsForSubject(widget.subject.id!);
-      _tests = DatabaseHelper.instance
-          .getTestsForSubject(widget.subject.id!);
+      _enrolledStudents = DatabaseHelper.instance.getStudentsForSubject(widget.subject.id!);
+      _tests = DatabaseHelper.instance.getTestsForSubject(widget.subject.id!);
     });
   }
 
   @override
   void dispose() {
-    // Libera el controlador de pestañas
     _tabController.dispose();
     super.dispose();
   }
@@ -72,19 +43,16 @@ class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Barra superior con nombre de la materia y pestañas
       appBar: AppBar(
         title: Text(widget.subject.name),
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
-            Tab(icon: Icon(Icons.people), text: 'Estudiantes'),
-            Tab(icon: Icon(Icons.assignment), text: 'Pruebas'),
+            Tab(icon: Icon(Icons.people_alt_outlined), text: 'Estudiantes'),
+            Tab(icon: Icon(Icons.assignment_outlined), text: 'Pruebas'),
           ],
         ),
       ),
-
-      // Contenido que cambia según la pestaña seleccionada
       body: TabBarView(
         controller: _tabController,
         children: [
@@ -92,69 +60,60 @@ class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
           _buildTestsTab(),
         ],
       ),
-
-      // Botón flotante dinámico según la pestaña
       floatingActionButton: _buildFloatingActionButton(),
     );
   }
 
-  // Construye el botón flotante dependiendo de la pestaña activa
   Widget? _buildFloatingActionButton() {
     switch (_tabController.index) {
       case 0:
-      // Botón para inscribir estudiantes
-        return FloatingActionButton(
+        return FloatingActionButton.extended(
           onPressed: _showAddStudentDialog,
-          tooltip: 'Inscribir Estudiante',
-          child: const Icon(Icons.person_add),
+          label: const Text('Inscribir Estudiante'),
+          icon: const Icon(Icons.person_add_alt_1),
         );
       case 1:
-      // Botón para crear una nueva prueba
-        return FloatingActionButton(
+        return FloatingActionButton.extended(
           onPressed: () => _showTestDialog(),
-          tooltip: 'Crear Prueba',
-          child: const Icon(Icons.note_add),
+          label: const Text('Crear Prueba'),
+          icon: const Icon(Icons.note_add_outlined),
         );
       default:
         return null;
     }
   }
 
-  // ---------- PESTAÑA DE ESTUDIANTES ----------
   Widget _buildStudentsTab() {
     return FutureBuilder<List<Student>>(
       future: _enrolledStudents,
       builder: (context, snapshot) {
-        // Muestra indicador de carga
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
-
-          // Muestra mensaje si no hay estudiantes
         } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return const Center(child: Text('No hay estudiantes inscritos.'));
-
-          // Muestra la lista de estudiantes inscritos
+          return _buildEmptyState(
+            icon: Icons.school_outlined,
+            title: 'No hay estudiantes inscritos',
+            message: 'Usa el botón "Inscribir Estudiante" para añadir alumnos a esta materia.',
+          );
         } else {
           final students = snapshot.data!;
           return ListView.builder(
             itemCount: students.length,
             itemBuilder: (context, index) {
               final student = students[index];
-              return ListTile(
-                title: Text(student.name),
-                subtitle: Text('ID: ${student.identifier}'),
-
-                // Botón para quitar al estudiante de la materia
-                trailing: IconButton(
-                  icon: const Icon(Icons.person_remove, color: Colors.red),
-                  onPressed: () async {
-                    await DatabaseHelper.instance
-                        .removeStudentFromSubject(
-                      widget.subject.id!,
-                      student.id!,
-                    );
-                    _refreshAllData();
-                  },
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.person_outline),
+                  title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text('ID: ${student.identifier}'),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.person_remove_outlined),
+                    tooltip: 'Quitar de la materia',
+                    onPressed: () async {
+                      await DatabaseHelper.instance.removeStudentFromSubject(widget.subject.id!, student.id!);
+                      _refreshAllData();
+                    },
+                  ),
                 ),
               );
             },
@@ -164,13 +123,9 @@ class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
     );
   }
 
-  // Diálogo para inscribir estudiantes disponibles
   void _showAddStudentDialog() async {
-    final availableStudents = await DatabaseHelper.instance
-        .getAvailableStudentsForSubject(widget.subject.id!);
-
+    final availableStudents = await DatabaseHelper.instance.getAvailableStudentsForSubject(widget.subject.id!);
     if (!mounted) return;
-
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -178,94 +133,62 @@ class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
         content: SizedBox(
           width: double.maxFinite,
           child: availableStudents.isEmpty
-              ? const Text('No hay estudiantes disponibles para inscribir.')
+              ? const Text('Todos tus estudiantes ya están inscritos en esta materia.')
               : ListView.builder(
-            itemCount: availableStudents.length,
-            shrinkWrap: true,
-            itemBuilder: (context, index) {
-              final student = availableStudents[index];
-              return ListTile(
-                title: Text(student.name),
-                onTap: () async {
-                  await DatabaseHelper.instance
-                      .addStudentToSubject(
-                    widget.subject.id!,
-                    student.id!,
-                  );
-                  _refreshAllData();
-                  if (mounted) Navigator.of(context).pop();
-                },
-              );
-            },
-          ),
+                  itemCount: availableStudents.length,
+                  shrinkWrap: true,
+                  itemBuilder: (context, index) {
+                    final student = availableStudents[index];
+                    return ListTile(
+                      title: Text(student.name),
+                      onTap: () async {
+                        await DatabaseHelper.instance.addStudentToSubject(widget.subject.id!, student.id!);
+                        _refreshAllData();
+                        if (mounted) Navigator.of(context).pop();
+                      },
+                    );
+                  },
+                ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cerrar'),
-          ),
-        ],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cerrar'))],
       ),
     );
   }
 
-  // ---------- PESTAÑA DE PRUEBAS ----------
   Widget _buildTestsTab() {
     return FutureBuilder<List<Test>>(
       future: _tests,
       builder: (context, snapshot) {
-        // Indicador de carga
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
-
-          // Mensaje si no hay pruebas
         } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return const Center(
-            child: Text('No hay pruebas creadas para esta materia.'),
+          return _buildEmptyState(
+            icon: Icons.inventory_2_outlined,
+            title: 'No hay pruebas creadas',
+            message: 'Usa el botón "Crear Prueba" para añadir el primer examen a esta materia.',
           );
-
-          // Lista de pruebas
         } else {
           final tests = snapshot.data!;
           return ListView.builder(
             itemCount: tests.length,
             itemBuilder: (context, index) {
               final test = tests[index];
-              return ListTile(
-                title: Text(test.title),
-                subtitle: Text(test.description ?? 'Sin descripción'),
-
-                // Navega al detalle de la prueba
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          TestDetailsScreen(test: test),
-                    ),
-                  ).then((_) => _refreshAllData());
-                },
-
-                // Botones para editar o eliminar la prueba
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon:
-                      const Icon(Icons.edit, color: Colors.blue),
-                      onPressed: () =>
-                          _showTestDialog(test: test),
-                    ),
-                    IconButton(
-                      icon:
-                      const Icon(Icons.delete, color: Colors.red),
-                      onPressed: () async {
-                        await DatabaseHelper.instance
-                            .deleteTest(test.id!);
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.assignment_turned_in_outlined),
+                  title: Text(test.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(test.description ?? 'Pulsa para añadir preguntas y calificar'),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => TestDetailsScreen(test: test))).then((_) => _refreshAllData()),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _showTestDialog(test: test)),
+                      IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
+                        await DatabaseHelper.instance.deleteTest(test.id!);
                         _refreshAllData();
-                      },
-                    ),
-                  ],
+                      }),
+                    ],
+                  ),
                 ),
               );
             },
@@ -275,15 +198,11 @@ class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
     );
   }
 
-  // Diálogo para crear o editar una prueba
   void _showTestDialog({Test? test}) async {
     final formKey = GlobalKey<FormState>();
-    final titleController =
-    TextEditingController(text: test?.title ?? '');
-    final descriptionController =
-    TextEditingController(text: test?.description ?? '');
+    final titleController = TextEditingController(text: test?.title ?? '');
+    final descriptionController = TextEditingController(text: test?.description ?? '');
     final isEditing = test != null;
-
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -295,24 +214,18 @@ class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
             children: [
               TextFormField(
                 controller: titleController,
-                decoration: const InputDecoration(
-                    labelText: 'Título de la prueba'),
-                validator: (value) =>
-                value!.isEmpty ? 'Este campo es obligatorio' : null,
+                decoration: const InputDecoration(labelText: 'Título de la prueba'),
+                validator: (value) => value!.isEmpty ? 'Este campo es obligatorio' : null,
               ),
               TextFormField(
                 controller: descriptionController,
-                decoration: const InputDecoration(
-                    labelText: 'Descripción (Opcional)'),
+                decoration: const InputDecoration(labelText: 'Descripción (Opcional)'),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancelar'),
-          ),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
           ElevatedButton(
             onPressed: () async {
               if (formKey.currentState!.validate()) {
@@ -322,13 +235,11 @@ class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
                   title: titleController.text,
                   description: descriptionController.text,
                 );
-
                 if (isEditing) {
                   await DatabaseHelper.instance.updateTest(newTest);
                 } else {
                   await DatabaseHelper.instance.insertTest(newTest);
                 }
-
                 if (!mounted) return;
                 _refreshAllData();
                 Navigator.of(context).pop();
@@ -337,6 +248,24 @@ class _SubjectDetailsScreenState extends State<SubjectDetailsScreen>
             child: const Text('Guardar'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState({required IconData icon, required String title, required String message}) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 80, color: Theme.of(context).colorScheme.primary.withOpacity(0.5)),
+            const SizedBox(height: 24),
+            Text(title, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+          ],
+        ),
       ),
     );
   }

@@ -13,7 +13,7 @@ class AIService {
   // Cualquiera podría robarla y usarla, generando costos en tu cuenta.
   // Para este proyecto de estudio, está bien, pero en un entorno real, deberías cargarla
   // desde un lugar seguro (por ejemplo, usando variables de entorno con `flutter_dotenv`).
-  static const String _apiKey = '#################_###################';
+  static const String _apiKey = 'AIzaSyDPTDPUKoUCwjogUYsMHyp0cNGJ0IKjhV0';
 
   // --- Instancia del Modelo Generativo ---
   // Esta es la instancia del modelo de IA con el que interactuaremos.
